@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+ml_env/
+venv/
+.env
+
+# C# / .NET
+bin/
+obj/
+.vscode/
+*.user
+
+# Modelos 
+*.onnx
