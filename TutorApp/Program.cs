@@ -95,14 +95,14 @@ namespace TutorApp
                 // ¡Pensar!
                 using var results = session.Run(inputs);
                 
-                // --- E. LEER RESULTADOS (La parte corregida) ---
+                // --- E. LEER RESULTADOS ---
                 
                 // 1. La Predicción Dura (0 o 1)
                 var prediccionIA = results.First(r => r.Name == "label")
                     .AsTensor<long>().First();
 
                 // 2. La Probabilidad (Matriz de Flotantes)
-                // Al desactivar zipmap en Python, esto llega como un array [Prob_Clase0, Prob_Clase1]
+                
                 var probsTensor = results.First(r => r.Name == "probabilities")
                     .AsTensor<float>();
                 
