@@ -5,11 +5,13 @@
 ![ONNX](https://img.shields.io/badge/ONNX-1.20-005CED?logo=onnx)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
+**Rama Actual: Fase 2 - Redes Neuronales (MLP)**
+
 ## Resumen
 
-Este proyecto implementa un **sistema híbrido de inferencia matemática** que desacopla el entrenamiento del modelo (Python/scikit-learn) de su ejecución en producción (C#/.NET). El objetivo es demostrar **interoperabilidad real** mediante el estándar ONNX (Open Neural Network Exchange), permitiendo que un modelo de Machine Learning entrenado en Python sea consumido directamente por una aplicación .NET sin necesidad de re-implementación o conversión manual.
+Este proyecto implementa un **sistema híbrido de inferencia matemática** que desacopla el entrenamiento del modelo (Python/scikit-learn) de su ejecución en producción (C#/.NET). El objetivo es demostrar **interoperabilidad real** mediante el estándar ONNX (Open Neural Network Exchange), permitiendo que un modelo de Deep Learning entrenado en Python sea consumido directamente por una aplicación .NET sin necesidad de re-implementación o conversión manual.
 
-El caso de uso es un **tutor cognitivo** que evalúa el nivel de conocimiento de un estudiante en operaciones matemáticas básicas, basándose en la relación entre la **dificultad del problema** y el **tiempo de respuesta** (latencia cognitiva).
+El caso de uso es un **tutor cognitivo** que evalúa el nivel de conocimiento de un estudiante en operaciones matemáticas básicas, basándose en la relación entre la **dificultad del problema** y el **tiempo de respuesta** (latencia cognitiva). En esta Fase 2, el modelo utiliza un **Perceptrón Multicapa (MLP)** capaz de aprender **relaciones no lineales** entre variables, permitiendo umbrales de tiempo adaptativos según la complejidad del ejercicio.
 
 ## Arquitectura del Sistema
 
@@ -18,16 +20,18 @@ El caso de uso es un **tutor cognitivo** que evalúa el nivel de conocimiento de
 │  FASE 1: ENTRENAMIENTO (Python 3.12)                        │
 │  ┌─────────────────────────────────────────────────────┐    │
 │  │  entrenar_tutor.py                                  │    │
-│  │  • Genera dataset sintético (100 ejemplos)          │    │
+│  │  • Genera dataset sintético (1000 ejemplos)         │    │
 │  │  • Features: [NumA, NumB, Tiempo_Respuesta]         │    │
 │  │  • Target: Conocimiento (0: No sabe, 1: Sabe)       │    │
-│  │  • Algoritmo: Regresión Logística (solver='lbfgs')  │    │
+│  │  • Algoritmo: MLP (Perceptrón Multicapa)            │    │
+│  │  • Arquitectura: [3] → [10] → [8] → [2]             │    │
+│  │  • Activación: ReLU, Optimizador: Adam              │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                          │                                   │
 │                          ▼                                   │
 │  ┌─────────────────────────────────────────────────────┐    │
 │  │  skl2onnx (sklearn-onnx)                            │    │
-│  │  • Convierte LogisticRegression → ONNX Graph        │    │
+│  │  • Convierte MLPClassifier → ONNX Graph             │    │
 │  │  • Opset 21 (última versión estable)                │    │
 │  │  • Salida: tutor_model.onnx (portable)              │    │
 │  └─────────────────────────────────────────────────────┘    │
@@ -56,47 +60,119 @@ El caso de uso es un **tutor cognitivo** que evalúa el nivel de conocimiento de
 2. **Portabilidad:** El modelo ONNX puede ejecutarse en Java, JavaScript, C++, Rust, etc.
 3. **Optimización:** ONNX Runtime está altamente optimizado (AVX2, CUDA, DirectML).
 4. **Versionado:** El modelo es un artefacto binario inmutable, ideal para CI/CD.
+5. **Capacidad No Lineal:** El MLP puede aprender fronteras de decisión complejas imposibles para modelos lineales.
 
 ## Modelo Matemático
 
-### Regresión Logística
+### Perceptrón Multicapa (MLP)
 
-El modelo utiliza **Regresión Logística**, un clasificador binario que modela la probabilidad de pertenencia a una clase mediante la función **Sigmoide**:
+El modelo utiliza un **Perceptrón Multicapa** (`MLPClassifier` de scikit-learn), una red neuronal feedforward que aprende **mapeos no lineales** mediante capas de transformación sucesivas.
+
+#### Arquitectura
+
+La red implementa la siguiente topología:
 
 $$
-\sigma(z) = \frac{1}{1 + e^{-z}}
+\text{Input}(3) \rightarrow \text{Hidden}_1(10) \rightarrow \text{Hidden}_2(8) \rightarrow \text{Output}(2)
 $$
 
 Donde:
+- **Capa de Entrada:** 3 neuronas correspondientes a $[\text{NumA}, \text{NumB}, \text{Tiempo}]$.
+- **Capa Oculta 1:** 10 neuronas que detectan patrones básicos (combinaciones lineales de las entradas).
+- **Capa Oculta 2:** 8 neuronas que combinan patrones de nivel superior.
+- **Capa de Salida:** 2 neuronas (logits para las clases "No Sabe" y "Sabe").
+
+#### Función de Activación
+
+Cada neurona oculta aplica la **función ReLU** (Rectified Linear Unit):
 
 $$
-z = \beta_0 + \beta_1 \cdot \text{NumA} + \beta_2 \cdot \text{NumB} + \beta_3 \cdot \text{Tiempo}
+\text{ReLU}(x) = \max(0, x)
 $$
 
-- **$\beta_0$**: Término de sesgo (bias).
-- **$\beta_1, \beta_2, \beta_3$**: Pesos aprendidos durante el entrenamiento.
-- **Tiempo**: Latencia de respuesta en segundos.
+Esta función introduce **no linealidad**, permitiendo que la red aprenda relaciones complejas como:
+
+$$
+\text{"Si el problema es difícil, permito más tiempo"}
+$$
+
+Sin ReLU, el MLP colapsaría a una regresión lineal.
+
+#### Propagación Forward
+
+Para una muestra $\mathbf{x} = [x_1, x_2, x_3]^T$:
+
+$$
+\mathbf{h}_1 = \text{ReLU}(\mathbf{W}_1 \mathbf{x} + \mathbf{b}_1)
+$$
+
+$$
+\mathbf{h}_2 = \text{ReLU}(\mathbf{W}_2 \mathbf{h}_1 + \mathbf{b}_2)
+$$
+
+$$
+\mathbf{z} = \mathbf{W}_3 \mathbf{h}_2 + \mathbf{b}_3
+$$
+
+Donde $\mathbf{W}_i$ son matrices de pesos y $\mathbf{b}_i$ son vectores de sesgo aprendidos durante el entrenamiento mediante **backpropagation** con el optimizador **Adam**.
+
+#### Salida Final
+
+La capa de salida aplica **Softmax** para convertir los logits en probabilidades:
+
+$$
+P(\text{Sabe} = 1 \mid \mathbf{x}) = \frac{e^{z_1}}{e^{z_0} + e^{z_1}}
+$$
 
 ### Criterio de Clasificación
 
-El modelo aprende que:
+El modelo aprende una **regla adaptativa no lineal** a partir del dataset sintético:
 
-$$
-P(\text{Sabe} = 1 \mid X) = \sigma(z)
-$$
-
-**Heurística de Etiquetado (Dataset Sintético):**
+**Heurística de Etiquetado:**
 
 ```python
-if dificultad > 25 and tiempo > 3.0:
-    etiqueta = 0  # No sabe (alta dificultad + respuesta lenta)
+dificultad = NumA × NumB
+
+if dificultad > 40:
+    tiempo_limite = 6.0  # Problemas difíciles permiten más tiempo
 else:
-    etiqueta = 1  # Sabe (problema simple O respuesta rápida)
+    tiempo_limite = 2.5  # Problemas fáciles exigen rapidez
+
+if tiempo > tiempo_limite:
+    etiqueta = 0  # No sabe (excede el umbral dinámico)
+else:
+    etiqueta = 1  # Sabe (dentro del umbral esperado)
 ```
 
-Donde $\text{dificultad} = \text{NumA} x \text{NumB}$.
+**Ventaja sobre Regresión Logística:**
+
+En la Fase 1, el modelo lineal aprendía una frontera de decisión plana. Esto causaba **falsos negativos** en estudiantes que dominaban problemas complejos pero tardaban más de 3 segundos.
+
+El MLP aprende una **variedad (manifold) curva** en el espacio de características, permitiendo que:
+
+$$
+\text{Tiempo permitido} = f(\text{dificultad})
+$$
+
+Donde $f$ es una función no lineal aprendida automáticamente.
+
+**Precisión alcanzada:** **96%** sobre el dataset de entrenamiento (1000 muestras).
 
 ### Interpretación del Output
+
+Tras ejecutar la inferencia, el modelo devuelve:
+
+1. **Predicción Dura:** Clase binaria (0 o 1).
+2. **Probabilidades:** Vector $[P(\text{No Sabe}), P(\text{Sabe})]$.
+
+**Ejemplo:**
+
+```
+Entrada: [7, 8, 4.5]  → Dificultad=56, Tiempo=4.5s
+Salida:  Predicción=1, Probabilidades=[0.12, 0.88]
+Interpretación: "El estudiante SABE (88% de confianza). 
+                 Aunque tardó 4.5s, el problema era difícil (7×8=56)."
+```
 
 El modelo en ONNX devuelve dos salidas:
 
@@ -110,7 +186,6 @@ var probsNode = session.OutputMetadata.Keys
     .FirstOrDefault(k => k.Contains("prob", StringComparison.OrdinalIgnoreCase));
 ```
 
-## Instalación
 
 ### Prerrequisitos
 
@@ -141,43 +216,56 @@ python entrenar_tutor.py
 **Salida esperada:**
 
 ```
-Entrenamiento completado. Score: 1.00
-✅ Modelo 'tutor_model.onnx' exportado.
+🧠 Entrenando Red Neuronal (MLP)...
+📊 Precisión del modelo: 0.96
+✅ Modelo Fase 2 exportado a 'tutor_model.onnx'
 ```
 
 Esto genera el archivo [`tutor_model.onnx`](tutor_model.onnx) en el directorio raíz.
 
-### Paso 3: Copiar el Modelo a la Carpeta .NET
-
-```bash
-cp tutor_model.onnx TutorApp/
-```
-
-### Paso 4: Ejecutar la Aplicación C#
+### Paso 3: Compilar la Aplicación .NET
 
 ```bash
 cd TutorApp
 dotnet restore
+dotnet build
+```
+
+### Paso 4: Copiar el Modelo al Proyecto .NET
+
+```bash
+cp ../tutor_model.onnx .
+```
+
+### Paso 5: Ejecutar la Aplicación
+
+```bash
 dotnet run
 ```
 
-**Salida esperada:**
+**Interacción de ejemplo:**
 
 ```
---- INSPECCIONANDO MODELO ---
-Entradas esperadas:
- - Nombre: float_input | Tipo: Float
+=================================
+   TUTOR IA DE MATEMÁTICAS v2.0  
+   (Escribe 'salir' para terminar)
+=================================
 
-Salidas disponibles:
- - Nombre: label | Tipo: Int64
- - Nombre: probabilities | Tipo: Sequence
+---------------------------------
+¿Cuánto es 7 x 8?
+Respuesta > 56
+⏱️  Tiempo: 3.2 segundos
 
---- PREDICCIÓN EN TIEMPO REAL ---
-Caso 1: Suma fácil y rápida (2 x 3, 1.0s)
-→ Predicción: SABE (Probabilidad: 100.00%)
+✅ ¡CORRECTO! 7 × 8 = 56
 
-Caso 2: Multiplicación difícil y lenta (7 × 8, 5.2s)
-→ Predicción: NO SABE (Probabilidad: 100.00%)
+🤖 Veredicto de la IA:
+   Predicción: SABE
+   Confianza: 91.7%
+   [No Sabe: 8.3% | Sabe: 91.7%]
+
+💡 Interpretación:
+   Aunque tardaste 3.2s, la IA detecta que el problema era difícil (56).
+   Tu rendimiento es consistente con dominio del tema.
 ```
 
 ## Estructura del Proyecto
@@ -198,7 +286,7 @@ TutorApp/
 
 ### Conversión ONNX (skl2onnx)
 
-En [entrenar_tutor.py](entrenar_tutor.py), la conversión se realiza mediante:
+En [`entrenar_tutor.py`](entrenar_tutor.py), la conversión se realiza mediante:
 
 ```python
 from skl2onnx import convert_sklearn
@@ -213,28 +301,37 @@ onnx_model = convert_sklearn(clf, initial_types=initial_type, options={'zipmap':
 - `FloatTensorType([None, 3])`: Tensor de entrada con forma dinámica (batch) y 3 features.
 - `options={'zipmap': False}`: Desactiva el formato ZipMap (incompatible con algunos runtimes).
 
+**Nota sobre MLP:** `skl2onnx` descompone el `MLPClassifier` en operaciones primitivas ONNX (MatMul, Add, Relu, Softmax), garantizando compatibilidad con cualquier runtime ONNX.
+
 ### Inferencia en .NET (ONNX Runtime)
 
-En [Program.cs](TutorApp/Program.cs), la predicción se ejecuta así:
+En [`Program.cs`](TutorApp/Program.cs):
 
 ```csharp
-using var session = new InferenceSession(modelPath);
+using Microsoft.ML.OnnxRuntime;
+using Microsoft.ML.OnnxRuntime.Tensors;
 
-// Crear tensor de entrada
-var input = new DenseTensor<float>(new[] { 1, 3 });
-input[0, 0] = numA;
-input[0, 1] = numB;
-input[0, 2] = tiempo;
+var session = new InferenceSession("tutor_model.onnx");
+
+var inputData = new float[] { numA, numB, segundos };
+var inputTensor = new DenseTensor<float>(inputData, new[] { 1, 3 });
 
 var inputs = new List<NamedOnnxValue> {
-    NamedOnnxValue.CreateFromTensor("float_input", input)
+    NamedOnnxValue.CreateFromTensor("float_input", inputTensor)
 };
 
-// Ejecutar inferencia
-using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.Run(inputs);
+using var results = session.Run(inputs);
+
+// Extracción de resultados
+var prediccion = results.First(r => r.Name == "label").AsTensor<long>().First();
+var probabilidades = results.First(r => r.Name == "probabilities").AsTensor<float>();
 ```
 
-**Nota:** El nombre del input (`"float_input"`) debe coincidir **exactamente** con el definido en Python.
+**Ventajas de ONNX Runtime:**
+
+- **Zero-copy inference:** Los tensores se mapean directamente en memoria.
+- **Hardware acceleration:** Soporte nativo para GPU (CUDA), NPU (DirectML) y aceleradores especializados.
+- **Cross-platform:** Mismo código ejecutable en Linux, Windows, macOS, iOS, Android.
 
 ## Roadmap
 
@@ -245,11 +342,12 @@ using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.
 - [x] Inferencia en .NET 8.0
 - [x] Validación de probabilidades
 
-### 🚧 Fase 2: Redes Neuronales (En Progreso)
+### ✅ Fase 2: Redes Neuronales (Completado)
 
-- [ ] Migrar a `MLPClassifier` (Multi-Layer Perceptron)
-- [ ] Agregar regularización (Dropout, L2)
-- [ ] Comparación de métricas (Accuracy, F1-Score)
+- [x] Migrar a `MLPClassifier` (Multi-Layer Perceptron)
+- [x] Implementar lógica no lineal (umbrales adaptativos)
+- [x] Validar precisión (96% accuracy)
+- [x] Documentar arquitectura matemática
 
 ### 🔮 Fase 3: Migración a Julia
 
@@ -257,20 +355,28 @@ using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results = session.
 - [ ] Exportar a ONNX via [ONNXRunTime.jl](https://github.com/FluxML/ONNXRunTime.jl)
 - [ ] Benchmark de rendimiento: Python vs Julia vs C#
 
+### 🔮 Fase 4: Deployment
+
+- [ ] Dockerizar aplicación (.NET + ONNX Runtime)
+- [ ] API REST con ASP.NET Core
+- [ ] Monitoreo de latencia y drift del modelo
+
 ## Casos de Uso Reales
 
-Este patrón arquitectónico es aplicable a:
+Este patrón arquitectónico es ampliamente utilizado en producción:
 
-1. **Sistemas de Recomendación:** Entrenar en Spark/Python, inferir en microservicios Java/C#.
-2. **Visión por Computadora:** Entrenar en PyTorch, desplegar en Edge devices con ONNX Runtime.
-3. **NLP:** Fine-tuning de transformers en Python, inferencia en servidores .NET.
-4. **Trading Algorítmico:** Modelos de predicción en Python, ejecución de órdenes en C++ de baja latencia.
+1. **Sistemas de Recomendación:** Modelos entrenados en TensorFlow/PyTorch → ONNX → Inferencia en servidores C++.
+2. **Edge AI:** Modelos ONNX ejecutándose en dispositivos IoT con ARM64.
+3. **Gaming:** Motores de juego (Unity, Unreal) consumiendo modelos de visión por computadora vía ONNX.
+4. **Medicina:** Diagnóstico asistido (CNNs entrenadas en Python → desplegadas en aplicaciones clínicas C#).
 
 ## Referencias
 
 - [ONNX Official Documentation](https://onnx.ai/onnx/)
-- [Microsoft.ML.OnnxRuntime NuGet](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/)
-- [sklearn-onnx Supported Models](https://onnx.ai/sklearn-onnx/supported.html)
+- [ONNX Runtime Performance Tuning](https://onnxruntime.ai/docs/performance/tune-performance.html)
+- [scikit-learn MLPClassifier](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPClassifier.html)
+- [skl2onnx Conversion Guide](https://onnx.ai/sklearn-onnx/)
+- [Microsoft.ML.OnnxRuntime NuGet Package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime)
 
 ## Licencia
 
@@ -286,6 +392,7 @@ Especializado en la intersección entre Ingeniería de Software y Matemática Fo
 - Optimización numérica y cálculo diferencial
 - Arquitecturas de software escalables
 - Interoperabilidad entre lenguajes (FFI, ONNX, gRPC)
+- Redes neuronales y teoría del aprendizaje
 
 *"La Matemática es el lenguaje universal; ONNX es su compilador."*
 
@@ -294,6 +401,7 @@ Especializado en la intersección entre Ingeniería de Software y Matemática Fo
 **Nota:** Este proyecto es una Prueba de Concepto (PoC) con fines educativos. Para aplicaciones en producción, considerar:
 
 - Validación cruzada (K-Fold)
+- Regularización (Dropout, L2) para prevenir overfitting
 - Monitoreo de drift del modelo
 - Versionado de modelos (MLflow, DVC)
 - Pruebas de estrés y latencia
