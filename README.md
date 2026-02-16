@@ -3,15 +3,20 @@
 ![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![ONNX](https://img.shields.io/badge/ONNX-1.20-005CED?logo=onnx)
+![Model](https://img.shields.io/badge/Model-MLP%20Neural%20Network-orange)
+![Accuracy](https://img.shields.io/badge/Accuracy-96%25-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-**Rama Actual: Fase 2 - Redes Neuronales (MLP)**
+**Estado del Proyecto: v2.0 (Producción) - Implementación con Redes Neuronales**
 
 ## Resumen
 
 Este proyecto implementa un **sistema híbrido de inferencia matemática** que desacopla el entrenamiento del modelo (Python/scikit-learn) de su ejecución en producción (C#/.NET). El objetivo es demostrar **interoperabilidad real** mediante el estándar ONNX (Open Neural Network Exchange), permitiendo que un modelo de Deep Learning entrenado en Python sea consumido directamente por una aplicación .NET sin necesidad de re-implementación o conversión manual.
 
 El caso de uso es un **tutor cognitivo** que evalúa el nivel de conocimiento de un estudiante en operaciones matemáticas básicas, basándose en la relación entre la **dificultad del problema** y el **tiempo de respuesta** (latencia cognitiva). En esta Fase 2, el modelo utiliza un **Perceptrón Multicapa (MLP)** capaz de aprender **relaciones no lineales** entre variables, permitiendo umbrales de tiempo adaptativos según la complejidad del ejercicio.
+
+> [!NOTE]
+> **Versión Original Preservada**: La implementación inicial con Regresión Logística (v1.0) ha sido preservada y está disponible como release histórico. Puedes acceder a ella en: https://github.com/juandsalim/TutorIA-PoC/releases/tag/v1.0
 
 ## Arquitectura del Sistema
 
@@ -342,12 +347,13 @@ var probabilidades = results.First(r => r.Name == "probabilities").AsTensor<floa
 - [x] Inferencia en .NET 8.0
 - [x] Validación de probabilidades
 
-### ✅ Fase 2: Redes Neuronales (Completado)
+### 🚀 Fase 2: Redes Neuronales (Actual - Producción)
 
 - [x] Migrar a `MLPClassifier` (Multi-Layer Perceptron)
 - [x] Implementar lógica no lineal (umbrales adaptativos)
 - [x] Validar precisión (96% accuracy)
 - [x] Documentar arquitectura matemática
+- [x] Mergeado a rama `main` como versión oficial v2.0
 
 ### 🔮 Fase 3: Migración a Julia
 
@@ -384,15 +390,9 @@ MIT License. Ver [LICENSE](LICENSE) para detalles.
 
 ## Autor
 
-**Analista Programador & Estudiante de Licenciatura en Matemática**
+Soy **Analista Programador Universitario** y actualmente estoy cursando la **Licenciatura en Matemática en la Universidad Abierta Interamericana (UAI)**. Este proyecto nace de la intersección entre dos mundos que me apasionan: el desarrollo de software y la matemática formal.
 
-Especializado en la intersección entre Ingeniería de Software y Matemática Formal, con enfoque en:
-
-- Sistemas de tipos avanzados (Haskell, Rust)
-- Optimización numérica y cálculo diferencial
-- Arquitecturas de software escalables
-- Interoperabilidad entre lenguajes (FFI, ONNX, gRPC)
-- Redes neuronales y teoría del aprendizaje
+Creo firmemente que la programación es matemática aplicada, y que los mejores sistemas se construyen cuando entendemos profundamente las estructuras algebraicas, topológicas y analíticas que subyacen bajo nuestras abstracciones. TutorIA-PoC es mi laboratorio personal para explorar cómo conceptos como espacios de características, variedades diferenciables y optimización convexa se materializan en código ejecutable y útil.
 
 *"La Matemática es el lenguaje universal; ONNX es su compilador."*
 
